@@ -316,6 +316,34 @@
     .badge-easy { background: var(--success-soft); color: var(--success); }
     .badge-medium { background: var(--warning-soft); color: var(--warning); }
     .badge-hard { background: var(--purple-soft); color: var(--purple); }
+    .badge-hots {
+      background: linear-gradient(135deg, #ffe7c2, #ffd6e7);
+      color: #8a2f55;
+      border: 1px solid #f4b9cf;
+    }
+
+    .stat-timer { grid-column: 1 / -1; text-align: center; }
+    .stat-timer strong { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+    .stat-timer.warning { background: var(--warning-soft); border-color: #f0cf78; }
+    .stat-timer.danger {
+      background: var(--danger-soft);
+      border-color: #f1c0c0;
+      animation: timerPulse .8s ease-in-out infinite alternate;
+    }
+
+    .time-note {
+      display: block;
+      margin-top: 7px;
+      color: var(--primary-dark);
+      font-size: .76rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    @keyframes timerPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.018); }
+    }
 
     .question-number { color: var(--muted); font-weight: 800; font-size: .9rem; white-space: nowrap; }
 
@@ -500,7 +528,7 @@
           <h2>Kuasai matriks, <span>satu langkah</span> setiap soal.</h2>
           <p>
             Latih pemahaman konsep, operasi, determinan, invers, dan persamaan matriks.
-            Tingkat kesulitan soal ditentukan secara acak dan ditandai dengan badge.
+            Tingkat kesulitan soal ditentukan secara acak, termasuk soal HOTS pada setiap materi, dan ditandai dengan badge.
           </p>
 
           <div class="matrix-preview">
@@ -557,6 +585,7 @@
             <div class="field">
               <label for="questionCount">Jumlah soal</label>
               <input id="questionCount" type="number" min="5" max="50" value="15" />
+              <small class="time-note" id="timeEstimate">Waktu latihan: 30 menit</small>
             </div>
             <div class="field">
               <label for="playerName">Nama pemain</label>
@@ -577,6 +606,7 @@
             <div class="stat"><span>Streak</span><strong id="streakText">0 🔥</strong></div>
             <div class="stat"><span>Benar</span><strong id="correctText">0</strong></div>
             <div class="stat"><span>Salah</span><strong id="wrongText">0</strong></div>
+            <div class="stat stat-timer" id="timerCard"><span>Sisa waktu</span><strong id="timerText">30:00</strong></div>
           </div>
 
           <div class="progress-wrap">
@@ -656,7 +686,8 @@
     const DIFFICULTY = {
       easy: { label: 'Mudah', className: 'badge-easy', points: 10 },
       medium: { label: 'Sedang', className: 'badge-medium', points: 15 },
-      hard: { label: 'Sulit', className: 'badge-hard', points: 25 }
+      hard: { label: 'Sulit', className: 'badge-hard', points: 25 },
+      hots: { label: 'HOTS', className: 'badge-hots', points: 35 }
     };
 
     const state = {
@@ -673,7 +704,11 @@
       streak: 0,
       bestStreak: 0,
       topicStats: {},
-      playerName: ''
+      playerName: '',
+      totalSeconds: 0,
+      remainingSeconds: 0,
+      timerId: null,
+      finishReason: 'completed'
     };
 
     const $ = (selector) => document.querySelector(selector);
@@ -708,6 +743,9 @@
       progressText: $('#progressText'),
       progressFill: $('#progressFill'),
       selectedTopicsList: $('#selectedTopicsList'),
+      timerCard: $('#timerCard'),
+      timerText: $('#timerText'),
+      timeEstimate: $('#timeEstimate'),
       toast: $('#toast')
     };
 
@@ -769,9 +807,57 @@
 
     function weightedDifficulty() {
       const roll = Math.random();
-      if (roll < 0.36) return 'easy';
-      if (roll < 0.75) return 'medium';
-      return 'hard';
+      if (roll < 0.28) return 'easy';
+      if (roll < 0.58) return 'medium';
+      if (roll < 0.80) return 'hard';
+      return 'hots';
+    }
+
+    function calculateTimeLimitMinutes(questionCount) {
+      const safeCount = Math.max(5, Math.min(50, Number(questionCount) || 5));
+      return 10 + (safeCount - 5) * 2;
+    }
+
+    function formatTime(totalSeconds) {
+      const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+      const minutes = Math.floor(safeSeconds / 60);
+      const seconds = safeSeconds % 60;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function updateTimeEstimate() {
+      const count = Math.max(5, Math.min(50, Number($('#questionCount').value) || 5));
+      const minutes = calculateTimeLimitMinutes(count);
+      if (elements.timeEstimate) elements.timeEstimate.textContent = `Waktu latihan: ${minutes} menit`;
+    }
+
+    function updateTimerDisplay() {
+      elements.timerText.textContent = formatTime(state.remainingSeconds);
+      elements.timerCard.classList.remove('warning', 'danger');
+      if (state.remainingSeconds <= 60) elements.timerCard.classList.add('danger');
+      else if (state.remainingSeconds <= 180) elements.timerCard.classList.add('warning');
+    }
+
+    function stopTimer() {
+      if (state.timerId !== null) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerDisplay();
+      state.timerId = setInterval(() => {
+        state.remainingSeconds -= 1;
+        updateTimerDisplay();
+        if (state.remainingSeconds <= 0) {
+          stopTimer();
+          state.finishReason = 'timeout';
+          state.wrong = Math.max(state.wrong, state.totalQuestions - state.correct);
+          finishQuiz('timeout');
+        }
+      }, 1000);
     }
 
     function gcd(a, b) {
@@ -1434,6 +1520,124 @@
       };
     }
 
+
+    function generateHOTSQuestion(topic) {
+      if (topic === 'basics') {
+        let data;
+        let totals;
+        do {
+          data = randomMatrix(3, 4, 20, 35);
+          totals = data.map((row) => row.reduce((sum, value) => sum + value, 0));
+        } while (new Set(totals).size !== totals.length);
+
+        const bestIndex = totals.indexOf(Math.max(...totals));
+        const correct = `Kelas ${bestIndex + 1}`;
+        return {
+          topic, difficulty: 'hots', type: 'choice',
+          prompt: `Matriks berikut menyatakan jumlah kehadiran siswa dari tiga kelas (baris) selama empat hari (kolom). Kelas yang memiliki total kehadiran tertinggi adalah ....${displayMatrix(data)}`,
+          choices: makeChoices(correct, ['Kelas 1', 'Kelas 2', 'Kelas 3', 'Semua sama']),
+          answer: correct,
+          tip: 'Interpretasikan baris sebagai kelas, lalu jumlahkan seluruh elemen pada setiap baris.',
+          explanation: `Jumlah kehadiran tiap kelas berturut-turut adalah \\(${totals.join(', ')}\\). Nilai terbesar adalah \\(${totals[bestIndex]}\\), sehingga jawabannya <b>${correct}</b>.`
+        };
+      }
+
+      if (topic === 'operations') {
+        let quantities;
+        let prices;
+        let totals;
+        do {
+          quantities = randomMatrix(2, 3, 2, 8);
+          prices = [[randomInt(4, 9)], [randomInt(5, 10)], [randomInt(6, 12)]];
+          totals = multiplyMatrices(quantities, prices).map((row) => row[0]);
+        } while (totals[0] === totals[1]);
+
+        const difference = Math.abs(totals[0] - totals[1]);
+        const leader = totals[0] > totals[1] ? 'Cabang A' : 'Cabang B';
+        const otherLeader = leader === 'Cabang A' ? 'Cabang B' : 'Cabang A';
+        const wrongDifference = difference + randomInt(1, 5);
+        const answer = `${leader}, selisih ${difference}`;
+        return {
+          topic, difficulty: 'hots', type: 'choice',
+          prompt: `Matriks \\(Q\\) menyatakan jumlah tiga jenis paket yang dijual oleh Cabang A dan B, sedangkan \\(P\\) menyatakan harga tiap paket (dalam puluhan ribu rupiah). Cabang manakah yang memperoleh omzet lebih besar dan berapa selisihnya?
+            \\[Q=${matrixLatex(quantities, false)},\\qquad P=${matrixLatex(prices, false)}\\]`,
+          choices: makeChoices(answer, [
+            `${otherLeader}, selisih ${difference}`,
+            `${leader}, selisih ${wrongDifference}`,
+            'Keduanya sama, selisih 0'
+          ]),
+          answer,
+          tip: 'Hitung matriks hasil QP. Setiap baris hasil menunjukkan omzet satu cabang.',
+          explanation: `Diperoleh \\(QP=${matrixLatex([[totals[0]], [totals[1]]], false)}\\). Jadi omzet lebih besar diperoleh <b>${leader}</b> dengan selisih \\(${difference}\\) satuan puluhan ribu rupiah.`
+        };
+      }
+
+      if (topic === 'determinant') {
+        let transform;
+        let determinant;
+        do {
+          transform = randomMatrix(2, 2, -3, 4);
+          determinant = det2(transform);
+        } while (determinant === 0 || Math.abs(determinant) > 12);
+        const originalArea = randomInt(3, 9);
+        const transformedArea = Math.abs(determinant) * originalArea;
+        const distractorSet = new Set([
+          transformedArea + originalArea,
+          Math.abs(transformedArea - originalArea),
+          Math.abs(determinant),
+          originalArea,
+          transformedArea + Math.abs(determinant)
+        ].map(String).filter((value) => value !== String(transformedArea)));
+        let offset = 1;
+        while (distractorSet.size < 3) {
+          distractorSet.add(String(transformedArea + offset));
+          offset += 1;
+        }
+        return {
+          topic, difficulty: 'hots', type: 'choice',
+          prompt: `Sebuah desain bidang seluas \\(${originalArea}\\) satuan luas ditransformasikan oleh matriks \\(T=${matrixLatex(transform, false)}\\). Luas desain setelah transformasi adalah ....`,
+          choices: makeChoices(String(transformedArea), [...distractorSet]),
+          answer: String(transformedArea),
+          tip: 'Faktor perubahan luas oleh transformasi matriks adalah nilai mutlak determinannya.',
+          explanation: `\\(\\det(T)=${determinant}\\), sehingga faktor skala luasnya \\(|${determinant}|=${Math.abs(determinant)}\\). Luas baru \\(=${Math.abs(determinant)}\\times ${originalArea}=${transformedArea}\\).`
+        };
+      }
+
+      if (topic === 'inverse') {
+        const coefficient = pick([
+          [[2, 1], [1, 2]],
+          [[3, 1], [1, 2]],
+          [[2, 1], [1, 3]]
+        ]);
+        const solution = [[randomInt(2, 7)], [randomInt(2, 7)]];
+        const target = multiplyMatrices(coefficient, solution);
+        const answer = String(solution[0][0] + solution[1][0]);
+        return {
+          topic, difficulty: 'hots', type: 'input',
+          prompt: `Sebuah campuran menggunakan dua bahan, \\(x\\) dan \\(y\\). Hubungannya dimodelkan oleh
+            \\[${matrixLatex(coefficient, false)}\\begin{pmatrix}x\\\\y\\end{pmatrix}=${matrixLatex(target, false)}.\\]
+            Dengan menggunakan konsep invers matriks, tentukan \\(x+y\\).`,
+          answer,
+          tip: 'Tuliskan AX = B, lalu gunakan X = A⁻¹B.',
+          explanation: `Karena \\(X=A^{-1}B\\), diperoleh \\(x=${solution[0][0]}\\) dan \\(y=${solution[1][0]}\\). Jadi \\(x+y=${answer}\\).`
+        };
+      }
+
+      const x = randomMatrix(2, 2, 1, 6);
+      const a = randomMatrix(2, 2, -3, 5);
+      const b = addMatrices(scaleMatrix(2, x), a);
+      const diagonalSum = x[0][0] + x[1][1];
+      return {
+        topic: 'equations', difficulty: 'hots', type: 'input',
+        prompt: `Matriks \\(X\\) menyatakan alokasi sumber daya pada dua unit kerja. Diketahui persamaan
+          \\[2X+${matrixLatex(a, false)}=${matrixLatex(b, false)}.\\]
+          Tentukan jumlah elemen diagonal utama matriks \\(X\\).`,
+        answer: String(diagonalSum),
+        tip: 'Isolasi X terlebih dahulu: 2X = B − A, lalu bagi setiap elemen dengan 2.',
+        explanation: `Dari \\(2X=B-A\\) diperoleh \\(X=${matrixLatex(x, false)}\\). Jumlah diagonal utamanya adalah \\(${x[0][0]}+${x[1][1]}=${diagonalSum}\\).`
+      };
+    }
+
     const GENERATORS = {
       basics: generateBasicsQuestion,
       operations: generateOperationsQuestion,
@@ -1445,7 +1649,9 @@
     function generateQuestion() {
       const topic = pick(state.selectedTopics);
       const difficulty = weightedDifficulty();
-      return GENERATORS[topic](difficulty);
+      return difficulty === 'hots'
+        ? generateHOTSQuestion(topic)
+        : GENERATORS[topic](difficulty);
     }
 
     function normalizeAnswer(value) {
@@ -1504,6 +1710,9 @@
       state.streak = 0;
       state.bestStreak = 0;
       state.topicStats = Object.fromEntries(selected.map((topic) => [topic, { asked: 0, correct: 0 }]));
+      state.totalSeconds = calculateTimeLimitMinutes(count) * 60;
+      state.remainingSeconds = state.totalSeconds;
+      state.finishReason = 'completed';
 
       elements.selectedTopicsList.innerHTML = selected
         .map((topic) => `<div class="mini-topic"><span>${TOPICS[topic]}</span><b id="mini-${topic}">0/0</b></div>`)
@@ -1511,6 +1720,7 @@
 
       showScreen(elements.quizScreen);
       loadQuestion();
+      startTimer();
     }
 
     function loadQuestion() {
@@ -1670,21 +1880,27 @@
       });
     }
 
-    function finishQuiz() {
+    function finishQuiz(reason = state.finishReason) {
+      stopTimer();
+      state.finishReason = reason;
       const accuracy = state.totalQuestions ? Math.round((state.correct / state.totalQuestions) * 100) : 0;
       const name = state.playerName ? `, ${escapeHtml(state.playerName)}` : '';
 
-      $('#resultTitle').textContent = accuracy >= 85
-        ? `Luar biasa${name}!`
-        : accuracy >= 65
-          ? `Kerja bagus${name}!`
-          : `Tetap semangat${name}!`;
+      $('#resultTitle').textContent = reason === 'timeout'
+        ? `Waktu habis${name}!`
+        : accuracy >= 85
+          ? `Luar biasa${name}!`
+          : accuracy >= 65
+            ? `Kerja bagus${name}!`
+            : `Tetap semangat${name}!`;
 
-      $('#resultMessage').textContent = accuracy >= 85
-        ? 'Penguasaan materi matriksmu sangat baik. Coba ulangi dengan kombinasi semua materi.'
-        : accuracy >= 65
-          ? 'Dasarmu sudah cukup kuat. Perhatikan kembali perkalian, determinan, invers, dan urutan operasi.'
-          : 'Ulangi latihan secara bertahap dan pelajari pembahasan pada setiap soal.';
+      $('#resultMessage').textContent = reason === 'timeout'
+        ? 'Latihan dihentikan otomatis karena waktu telah mencapai 00:00. Soal yang belum dijawab dihitung belum tuntas.'
+        : accuracy >= 85
+          ? 'Penguasaan materi matriksmu sangat baik. Coba ulangi dengan kombinasi semua materi.'
+          : accuracy >= 65
+            ? 'Dasarmu sudah cukup kuat. Perhatikan kembali perkalian, determinan, invers, dan urutan operasi.'
+            : 'Ulangi latihan secara bertahap dan pelajari pembahasan pada setiap soal.';
 
       $('#finalScore').textContent = state.score;
       $('#finalCorrect').textContent = `${state.correct}/${state.totalQuestions}`;
@@ -1694,17 +1910,21 @@
     }
 
     function resetToHome() {
+      stopTimer();
       showScreen(elements.startScreen);
+      updateTimeEstimate();
     }
 
     function resetAll() {
+      stopTimer();
       $$('#topicList input').forEach((input) => { input.checked = true; });
       $('#questionCount').value = 15;
       $('#playerName').value = '';
       Object.assign(state, {
         selectedTopics: [], totalQuestions: 15, currentIndex: 0, currentQuestion: null,
         selectedChoice: null, answered: false, score: 0, correct: 0, wrong: 0,
-        skipped: 0, streak: 0, bestStreak: 0, topicStats: {}, playerName: ''
+        skipped: 0, streak: 0, bestStreak: 0, topicStats: {}, playerName: '',
+        totalSeconds: 0, remainingSeconds: 0, timerId: null, finishReason: 'completed'
       });
       showScreen(elements.startScreen);
       showToast('Pengaturan telah direset.');
@@ -1718,6 +1938,13 @@
     elements.resetBtn.addEventListener('click', resetAll);
     elements.retryBtn.addEventListener('click', resetToHome);
     elements.sameTopicsBtn.addEventListener('click', () => startQuiz(true));
+    $('#questionCount').addEventListener('input', updateTimeEstimate);
+    $('#questionCount').addEventListener('change', () => {
+      const value = Math.max(5, Math.min(50, Number($('#questionCount').value) || 5));
+      $('#questionCount').value = value;
+      updateTimeEstimate();
+    });
+    updateTimeEstimate();
 
     document.addEventListener('keydown', (event) => {
       if (
