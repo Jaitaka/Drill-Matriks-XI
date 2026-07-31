@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drill Matriks SMA</title>
+
+  <!-- MathJax digunakan agar notasi matriks dan pecahan tampil rapi. -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #152033;
+      --muted: #65738a;
+      --line: #dfe6f0;
+      --primary: #3457d5;
+      --primary-dark: #233fa7;
+      --primary-soft: #e9eeff;
+      --success: #14804a;
+      --success-soft: #e8f7ef;
+      --danger: #c23232;
+      --danger-soft: #fdecec;
+      --warning: #9a6300;
+      --warning-soft: #fff4d8;
+      --purple: #7137b8;
+      --purple-soft: #f1e8fb;
+      --shadow: 0 18px 45px rgba(28, 45, 82, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(52, 87, 213, 0.13), transparent 25%),
+        radial-gradient(circle at 95% 88%, rgba(113, 55, 184, 0.11), transparent 24%),
+        var(--bg);
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      color: white;
+      font-size: 22px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      box-shadow: 0 10px 25px rgba(52, 87, 213, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 13px;
+      padding: 11px 16px;
+      font-weight: 800;
+      transition: transform 0.18s ease, filter 0.18s ease, background 0.18s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(0.98); }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary-dark); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.95);
+      border: 1px solid rgba(223, 230, 240, 0.92);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .intro-panel { padding: clamp(24px, 4vw, 42px); }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
+    .intro-panel h2 {
+      margin: 16px 0 12px;
+      font-size: clamp(2rem, 5vw, 3.55rem);
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+    }
+
+    .intro-panel h2 span { color: var(--primary); }
+
+    .intro-panel > p {
+      margin: 0;
+      max-width: 680px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .matrix-preview {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .preview-card {
+      min-height: 112px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      border-radius: 16px;
+      background: #f8faff;
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .preview-card strong { display: block; margin-bottom: 7px; }
+    .preview-card small { color: var(--muted); line-height: 1.45; }
+
+    .setup-panel { padding: 24px; }
+    .setup-panel h3 { margin: 0 0 5px; font-size: 1.15rem; }
+    .setup-panel > p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+
+    .topic-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .topic-option {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border: 1.5px solid var(--line);
+      border-radius: 15px;
+      background: white;
+      transition: border 0.18s ease, background 0.18s ease, transform 0.18s ease;
+    }
+
+    .topic-option:hover { transform: translateY(-1px); border-color: #b9c6ee; }
+    .topic-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+    .topic-option input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .topic-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #f1f4fa;
+      font-weight: 900;
+      font-size: 0.82rem;
+    }
+
+    .topic-copy strong { display: block; }
+    .topic-copy small { display: block; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+    .topic-tag { color: var(--primary-dark); font-size: 0.74rem; font-weight: 800; }
+
+    .setup-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      outline: none;
+    }
+
+    .field input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(52,87,213,.10); }
+    .full { width: 100%; }
+
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sidebar {
+      padding: 18px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .stat {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfcff;
+    }
+
+    .stat span { display: block; color: var(--muted); font-size: .76rem; margin-bottom: 4px; }
+    .stat strong { font-size: 1.15rem; }
+
+    .progress-wrap { margin: 18px 0; }
+    .progress-head { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; margin-bottom: 8px; }
+    .progress-bar { height: 10px; border-radius: 99px; overflow: hidden; background: #e8edf5; }
+    .progress-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--purple)); transition: width .35s ease; }
+
+    .selected-topics {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      margin-top: 8px;
+    }
+
+    .selected-topics h4 { margin: 0 0 10px; font-size: .86rem; }
+    .mini-topic { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; color: var(--muted); font-size: .82rem; }
+    .mini-topic b { color: var(--text); }
+
+    .question-card { padding: clamp(20px, 4vw, 34px); min-height: 600px; }
+
+    .question-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; font-size: .78rem; font-weight: 900; }
+    .badge-topic { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-easy { background: var(--success-soft); color: var(--success); }
+    .badge-medium { background: var(--warning-soft); color: var(--warning); }
+    .badge-hard { background: var(--purple-soft); color: var(--purple); }
+
+    .question-number { color: var(--muted); font-weight: 800; font-size: .9rem; white-space: nowrap; }
+
+    .question-prompt {
+      font-size: clamp(1.08rem, 2.2vw, 1.42rem);
+      line-height: 1.7;
+      font-weight: 740;
+      margin: 0 0 22px;
+      overflow-x: auto;
+    }
+
+    .question-prompt mjx-container[display="true"] { margin: 0.75em 0 !important; }
+
+    .answer-area { display: grid; gap: 11px; }
+
+    .choice {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 15px;
+      background: white;
+      color: var(--text);
+      text-align: left;
+      transition: border .16s ease, background .16s ease, transform .16s ease;
+      overflow-x: auto;
+    }
+
+    .choice:hover:not(:disabled) { border-color: #aebce8; transform: translateY(-1px); }
+    .choice-letter { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #f0f3f9; font-weight: 900; }
+    .choice-text { min-width: 0; }
+    .choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .choice.correct { border-color: var(--success); background: var(--success-soft); }
+    .choice.wrong { border-color: var(--danger); background: var(--danger-soft); }
+
+    .input-answer { display: flex; gap: 10px; }
+
+    .input-answer input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      font-size: 1rem;
+    }
+
+    .input-answer input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(52,87,213,.10); }
+
+    .feedback {
+      display: none;
+      margin-top: 18px;
+      border-radius: 17px;
+      padding: 16px;
+      line-height: 1.7;
+      overflow-x: auto;
+    }
+
+    .feedback.visible { display: block; }
+    .feedback.correct { background: var(--success-soft); border: 1px solid #b9e4cd; }
+    .feedback.wrong { background: var(--danger-soft); border: 1px solid #f1c0c0; }
+    .feedback h4 { margin: 0 0 6px; }
+    .feedback p { margin: 0; }
+
+    .question-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .result-panel {
+      padding: clamp(24px, 5vw, 48px);
+      text-align: center;
+    }
+
+    .result-icon {
+      width: 86px;
+      height: 86px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 16px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--primary-soft), var(--purple-soft));
+      font-size: 42px;
+    }
+
+    .result-panel h2 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.8rem); }
+    .result-panel > p { margin: 0 auto 24px; color: var(--muted); max-width: 650px; }
+
+    .result-score {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 18px 26px;
+      border-radius: 20px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      margin-bottom: 24px;
+    }
+
+    .result-score strong { font-size: 2.4rem; }
+
+    .result-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      max-width: 650px;
+      margin: 0 auto 24px;
+    }
+
+    .result-box { padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .result-box span { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 5px; }
+    .result-box strong { font-size: 1.3rem; }
+    .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 99;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: #172033;
+      color: white;
+      font-weight: 800;
+      box-shadow: 0 14px 34px rgba(0,0,0,.2);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .hero, .quiz-layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .sidebar .selected-topics { display: none; }
+      .question-card { min-height: 0; }
+    }
+
+    @media (max-width: 620px) {
+      .app-shell { width: min(100% - 16px, 1180px); padding-top: 10px; }
+      .topbar { align-items: flex-start; }
+      .brand p { display: none; }
+      .top-actions .btn { padding: 9px 11px; }
+      .matrix-preview, .result-breakdown { grid-template-columns: 1fr; }
+      .setup-controls { grid-template-columns: 1fr; }
+      .question-top { flex-direction: column; }
+      .input-answer { flex-direction: column; }
+      .question-actions { flex-direction: column-reverse; }
+      .question-actions .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">[A]</div>
+        <div>
+          <h1>Drill Matriks</h1>
+          <p>Latihan acak materi matriks tingkat SMA</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-soft" id="homeBtn" type="button">Beranda</button>
+        <button class="btn btn-danger-soft" id="resetBtn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <section id="startScreen" class="screen active">
+      <div class="hero">
+        <article class="panel intro-panel">
+          <span class="eyebrow">▦ Belajar melalui latihan acak</span>
+          <h2>Kuasai matriks, <span>satu langkah</span> setiap soal.</h2>
+          <p>
+            Latih pemahaman konsep, operasi, determinan, invers, dan persamaan matriks.
+            Tingkat kesulitan soal ditentukan secara acak dan ditandai dengan badge.
+          </p>
+
+          <div class="matrix-preview">
+            <div class="preview-card">
+              <div><strong>Konsep</strong><small>Ordo, elemen, jenis, transpose, dan kesamaan matriks.</small></div>
+            </div>
+            <div class="preview-card">
+              <div><strong>Perhitungan</strong><small>Penjumlahan, pengurangan, perkalian skalar, dan perkalian matriks.</small></div>
+            </div>
+            <div class="preview-card">
+              <div><strong>Pemecahan</strong><small>Determinan, invers, serta persamaan yang melibatkan matriks.</small></div>
+            </div>
+          </div>
+        </article>
+
+        <aside class="panel setup-panel">
+          <h3>Pilih materi latihan</h3>
+          <p>Pilih satu atau beberapa materi yang ingin dilatih.</p>
+
+          <div class="topic-list" id="topicList">
+            <label class="topic-option">
+              <input type="checkbox" value="basics" checked />
+              <span class="topic-icon">A<sub>ij</sub></span>
+              <span class="topic-copy"><strong>Matriks</strong><small>Ordo, elemen, jenis, transpose, dan kesamaan</small></span>
+              <span class="topic-tag">Konsep</span>
+            </label>
+            <label class="topic-option">
+              <input type="checkbox" value="operations" checked />
+              <span class="topic-icon">A+B</span>
+              <span class="topic-copy"><strong>Operasi Matriks</strong><small>Tambah, kurang, skalar, dan perkalian matriks</small></span>
+              <span class="topic-tag">Operasi</span>
+            </label>
+            <label class="topic-option">
+              <input type="checkbox" value="determinant" checked />
+              <span class="topic-icon">|A|</span>
+              <span class="topic-copy"><strong>Determinan Matriks</strong><small>Determinan ordo 2 × 2, 3 × 3, dan sifatnya</small></span>
+              <span class="topic-tag">Determinan</span>
+            </label>
+            <label class="topic-option">
+              <input type="checkbox" value="inverse" checked />
+              <span class="topic-icon">A⁻¹</span>
+              <span class="topic-copy"><strong>Invers Matriks</strong><small>Syarat invers dan invers matriks 2 × 2</small></span>
+              <span class="topic-tag">Invers</span>
+            </label>
+            <label class="topic-option">
+              <input type="checkbox" value="equations" checked />
+              <span class="topic-icon">AX=B</span>
+              <span class="topic-copy"><strong>Persamaan Matriks</strong><small>Menentukan matriks atau variabel yang belum diketahui</small></span>
+              <span class="topic-tag">Persamaan</span>
+            </label>
+          </div>
+
+          <div class="setup-controls">
+            <div class="field">
+              <label for="questionCount">Jumlah soal</label>
+              <input id="questionCount" type="number" min="5" max="50" value="15" />
+            </div>
+            <div class="field">
+              <label for="playerName">Nama pemain</label>
+              <input id="playerName" type="text" maxlength="24" placeholder="Opsional" />
+            </div>
+          </div>
+
+          <button class="btn btn-primary full" id="startBtn" type="button">Mulai Drill</button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="quizScreen" class="screen">
+      <div class="quiz-layout">
+        <aside class="panel sidebar">
+          <div class="stat-grid">
+            <div class="stat"><span>Skor</span><strong id="scoreText">0</strong></div>
+            <div class="stat"><span>Streak</span><strong id="streakText">0 🔥</strong></div>
+            <div class="stat"><span>Benar</span><strong id="correctText">0</strong></div>
+            <div class="stat"><span>Salah</span><strong id="wrongText">0</strong></div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-head"><span>Progres</span><span id="progressText">0/0</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
+
+          <div class="selected-topics">
+            <h4>Materi aktif</h4>
+            <div id="selectedTopicsList"></div>
+          </div>
+        </aside>
+
+        <article class="panel question-card" id="questionCard">
+          <div class="question-top">
+            <div class="badge-row">
+              <span class="badge badge-topic" id="topicBadge">Materi</span>
+              <span class="badge badge-easy" id="difficultyBadge">Mudah</span>
+            </div>
+            <div class="question-number" id="questionNumber">Soal 1</div>
+          </div>
+
+          <div class="question-prompt" id="questionPrompt"></div>
+          <div class="answer-area" id="answerArea"></div>
+
+          <div class="feedback" id="feedbackBox">
+            <h4 id="feedbackTitle"></h4>
+            <p id="feedbackText"></p>
+          </div>
+
+          <div class="question-actions">
+            <button class="btn btn-soft" id="skipBtn" type="button">Lewati</button>
+            <button class="btn btn-primary" id="checkBtn" type="button">Periksa Jawaban</button>
+            <button class="btn btn-primary" id="nextBtn" type="button" style="display:none">Soal Berikutnya</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <article class="panel result-panel">
+        <div class="result-icon">🏆</div>
+        <h2 id="resultTitle">Latihan selesai!</h2>
+        <p id="resultMessage">Teruskan latihan agar pemahamanmu semakin kuat.</p>
+
+        <div class="result-score">
+          <strong id="finalScore">0</strong><span>poin</span>
+        </div>
+
+        <div class="result-breakdown">
+          <div class="result-box"><span>Jawaban benar</span><strong id="finalCorrect">0</strong></div>
+          <div class="result-box"><span>Akurasi</span><strong id="finalAccuracy">0%</strong></div>
+          <div class="result-box"><span>Streak terbaik</span><strong id="finalBestStreak">0</strong></div>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn btn-primary" id="retryBtn" type="button">Ulangi Pengaturan</button>
+          <button class="btn btn-soft" id="sameTopicsBtn" type="button">Latihan Lagi</button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    'use strict';
+
+    const TOPICS = {
+      basics: 'Matriks',
+      operations: 'Operasi Matriks',
+      determinant: 'Determinan Matriks',
+      inverse: 'Invers Matriks',
+      equations: 'Persamaan Matriks'
+    };
+
+    const DIFFICULTY = {
+      easy: { label: 'Mudah', className: 'badge-easy', points: 10 },
+      medium: { label: 'Sedang', className: 'badge-medium', points: 15 },
+      hard: { label: 'Sulit', className: 'badge-hard', points: 25 }
+    };
+
+    const state = {
+      selectedTopics: [],
+      totalQuestions: 15,
+      currentIndex: 0,
+      currentQuestion: null,
+      selectedChoice: null,
+      answered: false,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      skipped: 0,
+      streak: 0,
+      bestStreak: 0,
+      topicStats: {},
+      playerName: ''
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+    const elements = {
+      screens: $$('.screen'),
+      startScreen: $('#startScreen'),
+      quizScreen: $('#quizScreen'),
+      resultScreen: $('#resultScreen'),
+      startBtn: $('#startBtn'),
+      resetBtn: $('#resetBtn'),
+      homeBtn: $('#homeBtn'),
+      retryBtn: $('#retryBtn'),
+      sameTopicsBtn: $('#sameTopicsBtn'),
+      checkBtn: $('#checkBtn'),
+      nextBtn: $('#nextBtn'),
+      skipBtn: $('#skipBtn'),
+      answerArea: $('#answerArea'),
+      questionCard: $('#questionCard'),
+      questionPrompt: $('#questionPrompt'),
+      questionNumber: $('#questionNumber'),
+      topicBadge: $('#topicBadge'),
+      difficultyBadge: $('#difficultyBadge'),
+      feedbackBox: $('#feedbackBox'),
+      feedbackTitle: $('#feedbackTitle'),
+      feedbackText: $('#feedbackText'),
+      scoreText: $('#scoreText'),
+      streakText: $('#streakText'),
+      correctText: $('#correctText'),
+      wrongText: $('#wrongText'),
+      progressText: $('#progressText'),
+      progressFill: $('#progressFill'),
+      selectedTopicsList: $('#selectedTopicsList'),
+      toast: $('#toast')
+    };
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function nonZeroInt(min = -5, max = 5) {
+      let value = 0;
+      while (value === 0) value = randomInt(min, max);
+      return value;
+    }
+
+    function pick(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function shuffle(items) {
+      const output = [...items];
+      for (let i = output.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [output[i], output[j]] = [output[j], output[i]];
+      }
+      return output;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function showScreen(screen) {
+      elements.screens.forEach((item) => item.classList.remove('active'));
+      screen.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(message) {
+      elements.toast.textContent = message;
+      elements.toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => elements.toast.classList.remove('show'), 1800);
+    }
+
+    function renderMath(container = document.body) {
+      if (window.MathJax?.typesetPromise) {
+        window.MathJax.typesetClear?.([container]);
+        window.MathJax.typesetPromise([container]).catch(() => {});
+      }
+    }
+
+    function getSelectedTopics() {
+      return $$('#topicList input:checked').map((input) => input.value);
+    }
+
+    function weightedDifficulty() {
+      const roll = Math.random();
+      if (roll < 0.36) return 'easy';
+      if (roll < 0.75) return 'medium';
+      return 'hard';
+    }
+
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b) [a, b] = [b, a % b];
+      return a || 1;
+    }
+
+    function fraction(numerator, denominator = 1) {
+      if (denominator === 0) throw new Error('Penyebut tidak boleh nol.');
+      if (denominator < 0) {
+        numerator *= -1;
+        denominator *= -1;
+      }
+      const divisor = gcd(numerator, denominator);
+      return { n: numerator / divisor, d: denominator / divisor };
+    }
+
+    function fractionLatex(value) {
+      const item = typeof value === 'number' ? fraction(value, 1) : value;
+      if (item.d === 1) return String(item.n);
+      if (item.n < 0) return `-\\frac{${Math.abs(item.n)}}{${item.d}}`;
+      return `\\frac{${item.n}}{${item.d}}`;
+    }
+
+    function matrixLatex(matrix, wrapper = true) {
+      const rows = matrix
+        .map((row) => row.map((value) => fractionLatex(value)).join(' & '))
+        .join(' \\\\ ');
+      const tex = `\\begin{pmatrix}${rows}\\end{pmatrix}`;
+      return wrapper ? `\\(${tex}\\)` : tex;
+    }
+
+    function displayMatrix(matrix) {
+      return `\\[${matrixLatex(matrix, false)}\\]`;
+    }
+
+    function cloneMatrix(matrix) {
+      return matrix.map((row) => [...row]);
+    }
+
+    function randomMatrix(rows, cols, min = -5, max = 7) {
+      return Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => randomInt(min, max))
+      );
+    }
+
+    function zeroMatrix(rows, cols) {
+      return Array.from({ length: rows }, () => Array(cols).fill(0));
+    }
+
+    function addMatrices(a, b) {
+      return a.map((row, i) => row.map((value, j) => value + b[i][j]));
+    }
+
+    function subtractMatrices(a, b) {
+      return a.map((row, i) => row.map((value, j) => value - b[i][j]));
+    }
+
+    function scaleMatrix(k, matrix) {
+      return matrix.map((row) => row.map((value) => k * value));
+    }
+
+    function multiplyMatrices(a, b) {
+      const rows = a.length;
+      const inner = b.length;
+      const cols = b[0].length;
+      return Array.from({ length: rows }, (_, i) =>
+        Array.from({ length: cols }, (_, j) => {
+          let total = 0;
+          for (let k = 0; k < inner; k++) total += a[i][k] * b[k][j];
+          return total;
+        })
+      );
+    }
+
+    function transpose(matrix) {
+      return matrix[0].map((_, j) => matrix.map((row) => row[j]));
+    }
+
+    function det2(matrix) {
+      return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
+    }
+
+    function det3(matrix) {
+      const [[a, b, c], [d, e, f], [g, h, i]] = matrix;
+      return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    }
+
+    function inverse2(matrix) {
+      const determinant = det2(matrix);
+      if (determinant === 0) return null;
+      const [[a, b], [c, d]] = matrix;
+      return [
+        [fraction(d, determinant), fraction(-b, determinant)],
+        [fraction(-c, determinant), fraction(a, determinant)]
+      ];
+    }
+
+    function matrixKey(matrix) {
+      return JSON.stringify(matrix.map((row) => row.map((value) => {
+        const item = typeof value === 'number' ? fraction(value, 1) : value;
+        return `${item.n}/${item.d}`;
+      })));
+    }
+
+    function makeChoices(correct, distractors) {
+      const unique = [];
+      [correct, ...distractors].forEach((item) => {
+        if (!unique.some((value) => String(value) === String(item))) unique.push(item);
+      });
+      while (unique.length < 4) unique.push(`Pilihan ${unique.length + 1}`);
+      return shuffle(unique.slice(0, 4));
+    }
+
+    function matrixChoices(correct, distractors) {
+      const uniqueMatrices = [];
+      [correct, ...distractors].forEach((matrix) => {
+        const key = matrixKey(matrix);
+        if (!uniqueMatrices.some((item) => item.key === key)) {
+          uniqueMatrices.push({ key, matrix });
+        }
+      });
+      while (uniqueMatrices.length < 4) {
+        const candidate = cloneMatrix(correct);
+        const i = randomInt(0, candidate.length - 1);
+        const j = randomInt(0, candidate[0].length - 1);
+        const current = candidate[i][j];
+        if (typeof current === 'number') candidate[i][j] += nonZeroInt(-3, 3);
+        else candidate[i][j] = fraction(current.n + current.d, current.d);
+        const key = matrixKey(candidate);
+        if (!uniqueMatrices.some((item) => item.key === key)) uniqueMatrices.push({ key, matrix: candidate });
+      }
+      return shuffle(uniqueMatrices.slice(0, 4).map((item) => matrixLatex(item.matrix)));
+    }
+
+    function signed(value) {
+      return value >= 0 ? `+${value}` : `${value}`;
+    }
+
+    function generateBasicsQuestion(difficulty) {
+      if (difficulty === 'easy') {
+        const variant = pick(['order', 'element']);
+        const rows = randomInt(2, 3);
+        const cols = randomInt(2, 4);
+        const matrix = randomMatrix(rows, cols, -4, 9);
+
+        if (variant === 'order') {
+          const correct = `\\(${rows}\\times ${cols}\\)`;
+          return {
+            topic: 'basics', difficulty, type: 'choice',
+            prompt: `Tentukan ordo matriks berikut.${displayMatrix(matrix)}`,
+            choices: makeChoices(correct, [
+              `\\(${cols}\\times ${rows}\\)`,
+              `\\(${rows + cols}\\times 1\\)`,
+              `\\(${rows * cols}\\times 1\\)`
+            ]),
+            answer: correct,
+            tip: 'Ordo matriks ditulis: banyak baris × banyak kolom.',
+            explanation: `Matriks mempunyai ${rows} baris dan ${cols} kolom, sehingga ordonya adalah \\(${rows}\\times ${cols}\\).`
+          };
+        }
+
+        const i = randomInt(1, rows);
+        const j = randomInt(1, cols);
+        const answer = String(matrix[i - 1][j - 1]);
+        return {
+          topic: 'basics', difficulty, type: 'input',
+          prompt: `Diketahui \\(A=${matrixLatex(matrix, false)}\\). Tentukan nilai elemen \\(a_{${i}${j}}\\).`,
+          answer,
+          tip: `Elemen \\(a_{ij}\\) terletak pada baris ke-\\(i\\) dan kolom ke-\\(j\\).`,
+          explanation: `Elemen \\(a_{${i}${j}}\\) berada pada baris ke-${i} dan kolom ke-${j}. Nilainya adalah \\(${answer}\\).`
+        };
+      }
+
+      if (difficulty === 'medium') {
+        const variant = pick(['transpose', 'type']);
+
+        if (variant === 'transpose') {
+          const matrix = randomMatrix(2, 3, -4, 7);
+          const correctMatrix = transpose(matrix);
+          const wrong1 = cloneMatrix(correctMatrix);
+          [wrong1[0][0], wrong1[1][0]] = [wrong1[1][0], wrong1[0][0]];
+          const wrong2 = matrix.map((row) => [...row].reverse());
+          const wrong3 = transpose(matrix.map((row) => [...row].reverse()));
+          const answer = matrixLatex(correctMatrix);
+          return {
+            topic: 'basics', difficulty, type: 'choice',
+            prompt: `Jika \\(A=${matrixLatex(matrix, false)}\\), maka \\(A^{T}\\) adalah ....`,
+            choices: matrixChoices(correctMatrix, [wrong1, wrong2, wrong3]),
+            answer,
+            tip: 'Transpose menukar baris menjadi kolom.',
+            explanation: `Pada transpose, baris pertama menjadi kolom pertama dan seterusnya. Jadi \\(A^T=${matrixLatex(correctMatrix, false)}\\).`
+          };
+        }
+
+        const type = pick(['identity', 'diagonal', 'zero', 'row', 'column']);
+        let matrix;
+        let correct;
+        if (type === 'identity') {
+          matrix = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+          correct = 'Matriks identitas';
+        } else if (type === 'diagonal') {
+          matrix = [[2, 0, 0], [0, -3, 0], [0, 0, 5]];
+          correct = 'Matriks diagonal';
+        } else if (type === 'zero') {
+          matrix = zeroMatrix(2, 3);
+          correct = 'Matriks nol';
+        } else if (type === 'row') {
+          matrix = [randomMatrix(1, 4, -4, 6)[0]];
+          correct = 'Matriks baris';
+        } else {
+          matrix = randomMatrix(4, 1, -4, 6);
+          correct = 'Matriks kolom';
+        }
+        return {
+          topic: 'basics', difficulty, type: 'choice',
+          prompt: `Jenis matriks berikut adalah ....${displayMatrix(matrix)}`,
+          choices: makeChoices(correct, ['Matriks persegi', 'Matriks diagonal', 'Matriks identitas', 'Matriks nol', 'Matriks baris', 'Matriks kolom']),
+          answer: correct,
+          explanation: `${correct} dikenali dari bentuk dan susunan elemennya. Jadi jawaban yang tepat adalah <b>${correct}</b>.`
+        };
+      }
+
+      const variant = pick(['equality', 'transposeElement']);
+      if (variant === 'equality') {
+        const x = randomInt(-5, 8);
+        const y = randomInt(-5, 8);
+        const a = randomInt(-4, 6);
+        const b = randomInt(-4, 6);
+        const answer = String(x + y);
+        return {
+          topic: 'basics', difficulty, type: 'input',
+          prompt: `Jika dua matriks berikut sama, tentukan nilai \\(x+y\\). 
+            \\[\\begin{pmatrix}x & ${a}\\\\${b} & y\\end{pmatrix}=
+            \\begin{pmatrix}${x} & ${a}\\\\${b} & ${y}\\end{pmatrix}\\]`,
+          answer,
+          tip: 'Dua matriks sama apabila ordonya sama dan setiap elemen yang bersesuaian sama.',
+          explanation: `Dari elemen yang bersesuaian diperoleh \\(x=${x}\\) dan \\(y=${y}\\). Maka \\(x+y=${x}${signed(y)}=${answer}\\).`
+        };
+      }
+
+      const matrix = randomMatrix(3, 2, -5, 8);
+      const i = randomInt(1, 2);
+      const j = randomInt(1, 3);
+      const answer = String(matrix[j - 1][i - 1]);
+      return {
+        topic: 'basics', difficulty, type: 'input',
+        prompt: `Diketahui \\(A=${matrixLatex(matrix, false)}\\). Tentukan elemen \\((A^T)_{${i}${j}}\\).`,
+        answer,
+        tip: `Pada transpose berlaku \\((A^T)_{ij}=a_{ji}\\).`,
+        explanation: `Karena \\((A^T)_{${i}${j}}=a_{${j}${i}}\\), ambil elemen baris ke-${j} kolom ke-${i} dari \\(A\\). Nilainya \\(${answer}\\).`
+      };
+    }
+
+    function generateOperationsQuestion(difficulty) {
+      if (difficulty === 'easy') {
+        const variant = pick(['addElement', 'subtractElement']);
+        const a = randomMatrix(2, 2, -6, 8);
+        const b = randomMatrix(2, 2, -6, 8);
+        const i = randomInt(1, 2);
+        const j = randomInt(1, 2);
+        const result = variant === 'addElement' ? addMatrices(a, b) : subtractMatrices(a, b);
+        const symbol = variant === 'addElement' ? '+' : '-';
+        const answer = String(result[i - 1][j - 1]);
+        return {
+          topic: 'operations', difficulty, type: 'input',
+          prompt: `Diketahui \\(A=${matrixLatex(a, false)}\\) dan \\(B=${matrixLatex(b, false)}\\). Tentukan elemen baris ke-${i}, kolom ke-${j} dari \\(A${symbol}B\\).`,
+          answer,
+          tip: 'Penjumlahan atau pengurangan matriks dilakukan pada elemen yang seletak.',
+          explanation: `Elemen yang diminta adalah \\(${a[i - 1][j - 1]}${symbol}${b[i - 1][j - 1]}=${answer}\\).`
+        };
+      }
+
+      if (difficulty === 'medium') {
+        const variant = pick(['fullAdd', 'scalar', 'dimension']);
+
+        if (variant === 'dimension') {
+          const m = randomInt(2, 4);
+          const n = randomInt(2, 4);
+          const p = randomInt(2, 4);
+          const correct = `\\(${m}\\times ${p}\\)`;
+          return {
+            topic: 'operations', difficulty, type: 'choice',
+            prompt: `Matriks \\(A\\) berordo \\(${m}\\times ${n}\\) dan \\(B\\) berordo \\(${n}\\times ${p}\\). Ordo hasil \\(AB\\) adalah ....`,
+            choices: makeChoices(correct, [
+              `\\(${n}\\times ${n}\\)`,
+              `\\(${p}\\times ${m}\\)`,
+              `\\(${m}\\times ${n}\\)`
+            ]),
+            answer: correct,
+            tip: `Jika \\(A_{m\\times n}B_{n\\times p}\\), maka hasilnya berordo \\(m\\times p\\).`,
+            explanation: `Ukuran dalam, yaitu \\(n\\), harus sama. Ukuran luar menjadi ordo hasil, sehingga \\(AB\\) berordo \\(${m}\\times ${p}\\).`
+          };
+        }
+
+        const a = randomMatrix(2, 2, -5, 7);
+        if (variant === 'fullAdd') {
+          const b = randomMatrix(2, 2, -5, 7);
+          const correct = addMatrices(a, b);
+          const distractors = [
+            subtractMatrices(a, b),
+            addMatrices(a, transpose(b)),
+            scaleMatrix(2, a)
+          ];
+          const answer = matrixLatex(correct);
+          return {
+            topic: 'operations', difficulty, type: 'choice',
+            prompt: `Hitung hasil penjumlahan berikut.
+              \\[${matrixLatex(a, false)}+${matrixLatex(b, false)}\\]`,
+            choices: matrixChoices(correct, distractors),
+            answer,
+            explanation: `Jumlahkan setiap elemen yang seletak. Hasilnya adalah \\(${matrixLatex(correct, false)}\\).`
+          };
+        }
+
+        const k = nonZeroInt(-4, 4);
+        const correct = scaleMatrix(k, a);
+        const distractors = [
+          a.map((row) => row.map((value) => value + k)),
+          scaleMatrix(-k, a),
+          transpose(scaleMatrix(k, a))
+        ];
+        const answer = matrixLatex(correct);
+        return {
+          topic: 'operations', difficulty, type: 'choice',
+          prompt: `Jika \\(A=${matrixLatex(a, false)}\\), tentukan \\(${k}A\\).`,
+          choices: matrixChoices(correct, distractors),
+          answer,
+          tip: 'Perkalian skalar mengalikan setiap elemen matriks dengan bilangan yang sama.',
+          explanation: `Setiap elemen \\(A\\) dikalikan dengan \\(${k}\\), sehingga diperoleh \\(${matrixLatex(correct, false)}\\).`
+        };
+      }
+
+      const variant = pick(['multiply', 'combined']);
+      if (variant === 'multiply') {
+        const a = randomMatrix(2, 2, -3, 5);
+        const b = randomMatrix(2, 2, -3, 5);
+        const correct = multiplyMatrices(a, b);
+        const wrongBA = multiplyMatrices(b, a);
+        const wrongElement = a.map((row, i) => row.map((value, j) => value * b[i][j]));
+        const wrongAdd = addMatrices(a, b);
+        const answer = matrixLatex(correct);
+        return {
+          topic: 'operations', difficulty, type: 'choice',
+          prompt: `Tentukan hasil perkalian matriks berikut.
+            \\[${matrixLatex(a, false)}${matrixLatex(b, false)}\\]`,
+          choices: matrixChoices(correct, [wrongBA, wrongElement, wrongAdd]),
+          answer,
+          tip: 'Setiap elemen hasil diperoleh dari hasil kali titik satu baris dengan satu kolom.',
+          explanation: `Gunakan aturan baris × kolom. Hasil perkaliannya adalah \\(${matrixLatex(correct, false)}\\).`
+        };
+      }
+
+      const a = randomMatrix(2, 2, -3, 5);
+      const b = randomMatrix(2, 2, -3, 5);
+      const k = pick([2, 3, -2]);
+      const correct = subtractMatrices(scaleMatrix(k, a), b);
+      const distractors = [
+        scaleMatrix(k, subtractMatrices(a, b)),
+        addMatrices(scaleMatrix(k, a), b),
+        subtractMatrices(a, scaleMatrix(k, b))
+      ];
+      const answer = matrixLatex(correct);
+      return {
+        topic: 'operations', difficulty, type: 'choice',
+        prompt: `Diketahui \\(A=${matrixLatex(a, false)}\\) dan \\(B=${matrixLatex(b, false)}\\). Tentukan \\(${k}A-B\\).`,
+        choices: matrixChoices(correct, distractors),
+        answer,
+        explanation: `Hitung \\(${k}A\\) terlebih dahulu, kemudian kurangkan dengan \\(B\\) secara seletak. Hasilnya \\(${matrixLatex(correct, false)}\\).`
+      };
+    }
+
+    function generateDeterminantQuestion(difficulty) {
+      if (difficulty === 'easy') {
+        let matrix;
+        do {
+          matrix = randomMatrix(2, 2, -5, 8);
+        } while (det2(matrix) === 0);
+        const [[a, b], [c, d]] = matrix;
+        const answer = String(det2(matrix));
+        return {
+          topic: 'determinant', difficulty, type: 'input',
+          prompt: `Tentukan determinan matriks \\(A=${matrixLatex(matrix, false)}\\).`,
+          answer,
+          tip: `Untuk \\(A=\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}\\), berlaku \\(\\det(A)=ad-bc\\).`,
+          explanation: `\\(\\det(A)=(${a})(${d})-(${b})(${c})=${a * d}-${b * c}=${answer}\\).`
+        };
+      }
+
+      if (difficulty === 'medium') {
+        const variant = pick(['threeByThree', 'unknown']);
+        if (variant === 'threeByThree') {
+          const diagonal = [nonZeroInt(-4, 5), nonZeroInt(-4, 5), nonZeroInt(-4, 5)];
+          const matrix = [
+            [diagonal[0], randomInt(-3, 4), randomInt(-3, 4)],
+            [0, diagonal[1], randomInt(-3, 4)],
+            [0, 0, diagonal[2]]
+          ];
+          const answer = String(diagonal[0] * diagonal[1] * diagonal[2]);
+          return {
+            topic: 'determinant', difficulty, type: 'input',
+            prompt: `Tentukan determinan matriks segitiga berikut.${displayMatrix(matrix)}`,
+            answer,
+            tip: 'Determinan matriks segitiga adalah hasil kali seluruh elemen diagonal utamanya.',
+            explanation: `Karena matriks berbentuk segitiga atas, determinannya adalah hasil kali diagonal utama: \\(${diagonal[0]}\\cdot ${diagonal[1]}\\cdot ${diagonal[2]}=${answer}\\).`
+          };
+        }
+
+        const a = nonZeroInt(-5, 5);
+        const b = randomInt(-5, 6);
+        const c = randomInt(-5, 6);
+        const x = randomInt(-4, 7);
+        const target = a * x - b * c;
+        return {
+          topic: 'determinant', difficulty, type: 'input',
+          prompt: `Diketahui \\(\\det\\begin{pmatrix}${a}&${b}\\\\${c}&x\\end{pmatrix}=${target}\\). Tentukan nilai \\(x\\).`,
+          answer: String(x),
+          tip: 'Gunakan rumus determinan 2 × 2, kemudian selesaikan persamaan linearnya.',
+          explanation: `\\(${a}x-(${b})(${c})=${target}\\), sehingga \\(${a}x=${target + b * c}\\) dan diperoleh \\(x=${x}\\).`
+        };
+      }
+
+      const variant = pick(['general3', 'propertyScalar', 'propertyProduct']);
+      if (variant === 'general3') {
+        const matrix = randomMatrix(3, 3, -3, 4);
+        const answer = String(det3(matrix));
+        const [[a, b, c], [d, e, f], [g, h, i]] = matrix;
+        return {
+          topic: 'determinant', difficulty, type: 'input',
+          prompt: `Tentukan determinan matriks berikut.${displayMatrix(matrix)}`,
+          answer,
+          tip: 'Gunakan ekspansi kofaktor baris pertama atau aturan Sarrus.',
+          explanation: `Ekspansi baris pertama memberi \\(${a}[(${e})(${i})-(${f})(${h})]-(${b})[(${d})(${i})-(${f})(${g})]+(${c})[(${d})(${h})-(${e})(${g})]=${answer}\\).`
+        };
+      }
+
+      if (variant === 'propertyScalar') {
+        const detA = nonZeroInt(-8, 8);
+        const k = pick([-3, -2, 2, 3]);
+        const answer = String(k * k * detA);
+        return {
+          topic: 'determinant', difficulty, type: 'choice',
+          prompt: `Matriks \\(A\\) berordo \\(2\\times2\\) dan \\(\\det(A)=${detA}\\). Nilai \\(\\det(${k}A)\\) adalah ....`,
+          choices: makeChoices(answer, [String(k * detA), String(Math.abs(k) * detA), String(k * k + detA)]),
+          answer,
+          tip: `Untuk matriks berordo \\(n\\times n\\), \\(\\det(kA)=k^n\\det(A)\\).`,
+          explanation: `Karena \\(A\\) berordo \\(2\\times2\\), \\(\\det(${k}A)=(${k})^2\\det(A)=${k * k}(${detA})=${answer}\\).`
+        };
+      }
+
+      const detA = nonZeroInt(-7, 7);
+      const detB = nonZeroInt(-7, 7);
+      const answer = String(detA * detB);
+      return {
+        topic: 'determinant', difficulty, type: 'choice',
+        prompt: `Diketahui \\(\\det(A)=${detA}\\) dan \\(\\det(B)=${detB}\\). Tentukan \\(\\det(AB)\\).`,
+        choices: makeChoices(answer, [String(detA + detB), String(detA - detB), String(detB - detA)]),
+        answer,
+        tip: `Berlaku sifat \\(\\det(AB)=\\det(A)\\det(B)\\).`,
+        explanation: `\\(\\det(AB)=(${detA})(${detB})=${answer}\\).`
+      };
+    }
+
+    function generateInverseQuestion(difficulty) {
+      if (difficulty === 'easy') {
+        const variant = pick(['condition', 'identity']);
+        if (variant === 'condition') {
+          const matrix = randomMatrix(2, 2, -4, 6);
+          const determinant = det2(matrix);
+          const correct = determinant !== 0 ? 'Mempunyai invers' : 'Tidak mempunyai invers';
+          return {
+            topic: 'inverse', difficulty, type: 'choice',
+            prompt: `Perhatikan matriks \\(A=${matrixLatex(matrix, false)}\\). Pernyataan yang benar adalah ....`,
+            choices: makeChoices(correct, ['Mempunyai invers', 'Tidak mempunyai invers', 'Merupakan matriks identitas', 'Determinan selalu satu']),
+            answer: correct,
+            tip: 'Matriks persegi mempunyai invers jika dan hanya jika determinannya tidak nol.',
+            explanation: `\\(\\det(A)=${determinant}\\). Karena determinannya ${determinant === 0 ? 'sama dengan nol' : 'tidak sama dengan nol'}, maka matriks ${determinant === 0 ? 'tidak mempunyai' : 'mempunyai'} invers.`
+          };
+        }
+
+        let sourceMatrix;
+        do {
+          sourceMatrix = randomMatrix(2, 2, -4, 5);
+        } while (det2(sourceMatrix) === 0);
+        const matrix = [[1, 0], [0, 1]];
+        return {
+          topic: 'inverse', difficulty, type: 'choice',
+          prompt: `Jika \\(A=${matrixLatex(sourceMatrix, false)}\\), maka \\(AA^{-1}\\) sama dengan ....`,
+          choices: matrixChoices(matrix, [zeroMatrix(2, 2), sourceMatrix, [[-1, 0], [0, -1]]]),
+          answer: matrixLatex(matrix),
+          tip: 'Hasil kali suatu matriks dengan inversnya adalah matriks identitas.',
+          explanation: `Berdasarkan definisi invers, \\(AA^{-1}=I_2=${matrixLatex(matrix, false)}\\).`
+        };
+      }
+
+      let matrix;
+      do {
+        matrix = randomMatrix(2, 2, -4, 6);
+      } while (det2(matrix) === 0 || Math.abs(det2(matrix)) > 12);
+
+      if (difficulty === 'medium') {
+        const correct = inverse2(matrix);
+        const [[a, b], [c, d]] = matrix;
+        const det = det2(matrix);
+        const wrong1 = [
+          [fraction(a, det), fraction(-b, det)],
+          [fraction(-c, det), fraction(d, det)]
+        ];
+        const wrong2 = [
+          [fraction(d, -det), fraction(-b, -det)],
+          [fraction(-c, -det), fraction(a, -det)]
+        ];
+        const wrong3 = [
+          [fraction(a, det), fraction(c, det)],
+          [fraction(b, det), fraction(d, det)]
+        ];
+        const answer = matrixLatex(correct);
+        return {
+          topic: 'inverse', difficulty, type: 'choice',
+          prompt: `Tentukan invers dari \\(A=${matrixLatex(matrix, false)}\\).`,
+          choices: matrixChoices(correct, [wrong1, wrong2, wrong3]),
+          answer,
+          tip: `Untuk matriks 2 × 2, tukar elemen diagonal utama, ubah tanda elemen lainnya, lalu bagi dengan determinan.`,
+          explanation: `\\(\\det(A)=(${a})(${d})-(${b})(${c})=${det}\\). Maka \\(A^{-1}=\\dfrac{1}{${det}}\\begin{pmatrix}${d}&${-b}\\\\${-c}&${a}\\end{pmatrix}=${matrixLatex(correct, false)}\\).`
+        };
+      }
+
+      const inverse = inverse2(matrix);
+      const position = pick([[0, 0], [0, 1], [1, 0], [1, 1]]);
+      const value = inverse[position[0]][position[1]];
+      const answer = value.d === 1 ? String(value.n) : `${value.n}/${value.d}`;
+      const [[a, b], [c, d]] = matrix;
+      const det = det2(matrix);
+      return {
+        topic: 'inverse', difficulty, type: 'input',
+        prompt: `Diketahui \\(A=${matrixLatex(matrix, false)}\\). Tentukan elemen baris ke-${position[0] + 1}, kolom ke-${position[1] + 1} dari \\(A^{-1}\\). Tulis pecahan sebagai <b>a/b</b>.`,
+        answer,
+        tip: 'Sederhanakan pecahan jawaban sebelum memasukkannya.',
+        explanation: `\\(\\det(A)=${det}\\) dan \\(A^{-1}=\\dfrac{1}{${det}}\\begin{pmatrix}${d}&${-b}\\\\${-c}&${a}\\end{pmatrix}=${matrixLatex(inverse, false)}\\). Elemen yang diminta adalah \\(${fractionLatex(value)}\\).`
+      };
+    }
+
+    function generateEquationQuestion(difficulty) {
+      if (difficulty === 'easy') {
+        const a = randomMatrix(2, 2, -5, 7);
+        const x = randomMatrix(2, 2, -5, 7);
+        const b = addMatrices(x, a);
+        const correct = x;
+        const distractors = [
+          addMatrices(b, a),
+          subtractMatrices(a, b),
+          scaleMatrix(-1, x)
+        ];
+        const answer = matrixLatex(correct);
+        return {
+          topic: 'equations', difficulty, type: 'choice',
+          prompt: `Tentukan matriks \\(X\\) yang memenuhi \\(X+A=B\\), dengan
+            \\[A=${matrixLatex(a, false)},\\qquad B=${matrixLatex(b, false)}.\\]`,
+          choices: matrixChoices(correct, distractors),
+          answer,
+          tip: 'Pindahkan A ke ruas kanan: X = B − A.',
+          explanation: `\\(X=B-A=${matrixLatex(b, false)}-${matrixLatex(a, false)}=${matrixLatex(correct, false)}\\).`
+        };
+      }
+
+      if (difficulty === 'medium') {
+        const variant = pick(['scalarEquation', 'linearCombination']);
+        if (variant === 'scalarEquation') {
+          const k = pick([2, 3, -2, -3]);
+          const x = randomMatrix(2, 2, -4, 6);
+          const a = scaleMatrix(k, x);
+          const distractors = [
+            scaleMatrix(-1, x),
+            a.map((row) => row.map((value) => value - k)),
+            scaleMatrix(k, a)
+          ];
+          const answer = matrixLatex(x);
+          return {
+            topic: 'equations', difficulty, type: 'choice',
+            prompt: `Tentukan \\(X\\) jika \\(${k}X=${matrixLatex(a, false)}\\).`,
+            choices: matrixChoices(x, distractors),
+            answer,
+            tip: `Bagi setiap elemen pada kedua ruas dengan \\(${k}\\).`,
+            explanation: `\\(X=\\dfrac{1}{${k}}${matrixLatex(a, false)}=${matrixLatex(x, false)}\\).`
+          };
+        }
+
+        const x = randomMatrix(2, 2, -4, 6);
+        const a = randomMatrix(2, 2, -4, 6);
+        const b = addMatrices(scaleMatrix(2, x), a);
+        const distractors = [
+          subtractMatrices(b, a),
+          scaleMatrix(2, subtractMatrices(b, a)),
+          scaleMatrix(-1, x)
+        ];
+        const answer = matrixLatex(x);
+        return {
+          topic: 'equations', difficulty, type: 'choice',
+          prompt: `Diketahui \\(2X+A=B\\), dengan
+            \\[A=${matrixLatex(a, false)},\\qquad B=${matrixLatex(b, false)}.\\]
+            Matriks \\(X\\) adalah ....`,
+          choices: matrixChoices(x, distractors),
+          answer,
+          tip: 'Gunakan 2X = B − A, lalu bagi hasilnya dengan 2.',
+          explanation: `\\(2X=B-A=${matrixLatex(subtractMatrices(b, a), false)}\\), sehingga \\(X=${matrixLatex(x, false)}\\).`
+        };
+      }
+
+      const variant = pick(['leftProduct', 'rightProduct', 'variableEntries']);
+      if (variant === 'variableEntries') {
+        const x = randomInt(-4, 7);
+        const y = randomInt(-4, 7);
+        const a = randomInt(-4, 6);
+        const b = randomInt(-4, 6);
+        const left = [[x + a, b], [a, y - b]];
+        const right = [[randomInt(-4, 6), randomInt(-4, 6)], [randomInt(-4, 6), randomInt(-4, 6)]];
+        const sum = addMatrices(left, right);
+        const answer = String(x + y);
+        return {
+          topic: 'equations', difficulty, type: 'input',
+          prompt: `Diketahui
+            \\[\\begin{pmatrix}x${signed(a)}&${b}\\\\${a}&y${signed(-b)}\\end{pmatrix}+
+            ${matrixLatex(right, false)}=${matrixLatex(sum, false)}.\\]
+            Tentukan nilai \\(x+y\\).`,
+          answer,
+          tip: 'Samakan elemen-elemen yang bersesuaian pada kedua ruas.',
+          explanation: `Dari elemen kiri atas diperoleh \\(x=${x}\\), sedangkan dari elemen kanan bawah diperoleh \\(y=${y}\\). Jadi \\(x+y=${answer}\\).`
+        };
+      }
+
+      let a;
+      do {
+        a = randomMatrix(2, 2, -3, 4);
+      } while (Math.abs(det2(a)) !== 1);
+      const x = randomMatrix(2, 2, -3, 5);
+      const b = variant === 'leftProduct' ? multiplyMatrices(a, x) : multiplyMatrices(x, a);
+      const promptEquation = variant === 'leftProduct'
+        ? `AX=B`
+        : `XA=B`;
+      const distractors = [
+        scaleMatrix(-1, x),
+        transpose(x),
+        addMatrices(x, [[1, 0], [0, 1]])
+      ];
+      const answer = matrixLatex(x);
+      return {
+        topic: 'equations', difficulty, type: 'choice',
+        prompt: `Tentukan matriks \\(X\\) pada persamaan \\(${promptEquation}\\), dengan
+          \\[A=${matrixLatex(a, false)},\\qquad B=${matrixLatex(b, false)}.\\]`,
+        choices: matrixChoices(x, distractors),
+        answer,
+        tip: variant === 'leftProduct'
+          ? 'Untuk AX = B, kalikan kedua ruas dari kiri dengan A⁻¹.'
+          : 'Untuk XA = B, kalikan kedua ruas dari kanan dengan A⁻¹.',
+        explanation: variant === 'leftProduct'
+          ? `\\(X=A^{-1}B\\). Setelah dihitung diperoleh \\(X=${matrixLatex(x, false)}\\).`
+          : `\\(X=BA^{-1}\\). Setelah dihitung diperoleh \\(X=${matrixLatex(x, false)}\\).`
+      };
+    }
+
+    const GENERATORS = {
+      basics: generateBasicsQuestion,
+      operations: generateOperationsQuestion,
+      determinant: generateDeterminantQuestion,
+      inverse: generateInverseQuestion,
+      equations: generateEquationQuestion
+    };
+
+    function generateQuestion() {
+      const topic = pick(state.selectedTopics);
+      const difficulty = weightedDifficulty();
+      return GENERATORS[topic](difficulty);
+    }
+
+    function normalizeAnswer(value) {
+      return String(value)
+        .trim()
+        .toLowerCase()
+        .replaceAll(' ', '')
+        .replace(',', '.')
+        .replace('−', '-');
+    }
+
+    function parseSimpleFraction(value) {
+      const normalized = normalizeAnswer(value);
+      if (/^-?\d+\/-?\d+$/.test(normalized)) {
+        const [n, d] = normalized.split('/').map(Number);
+        if (d !== 0) return n / d;
+      }
+      const number = Number(normalized);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function isAnswerCorrect(question, userAnswer) {
+      if (question.type === 'choice') {
+        return String(userAnswer) === String(question.answer);
+      }
+      const expected = normalizeAnswer(question.answer);
+      const actual = normalizeAnswer(userAnswer);
+      if (expected === actual) return true;
+      const expectedNum = parseSimpleFraction(expected);
+      const actualNum = parseSimpleFraction(actual);
+      return expectedNum !== null && actualNum !== null && Math.abs(expectedNum - actualNum) < 1e-9;
+    }
+
+    function startQuiz(useExistingSettings = false) {
+      const selected = useExistingSettings ? state.selectedTopics : getSelectedTopics();
+      if (!selected.length) {
+        showToast('Pilih minimal satu materi.');
+        return;
+      }
+
+      const count = useExistingSettings
+        ? state.totalQuestions
+        : Math.max(5, Math.min(50, Number($('#questionCount').value) || 15));
+
+      state.selectedTopics = selected;
+      state.totalQuestions = count;
+      state.playerName = useExistingSettings ? state.playerName : $('#playerName').value.trim();
+      state.currentIndex = 0;
+      state.currentQuestion = null;
+      state.selectedChoice = null;
+      state.answered = false;
+      state.score = 0;
+      state.correct = 0;
+      state.wrong = 0;
+      state.skipped = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.topicStats = Object.fromEntries(selected.map((topic) => [topic, { asked: 0, correct: 0 }]));
+
+      elements.selectedTopicsList.innerHTML = selected
+        .map((topic) => `<div class="mini-topic"><span>${TOPICS[topic]}</span><b id="mini-${topic}">0/0</b></div>`)
+        .join('');
+
+      showScreen(elements.quizScreen);
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      state.currentQuestion = generateQuestion();
+      state.selectedChoice = null;
+      state.answered = false;
+      state.topicStats[state.currentQuestion.topic].asked += 1;
+
+      elements.questionNumber.textContent = `Soal ${state.currentIndex + 1} dari ${state.totalQuestions}`;
+      elements.topicBadge.textContent = TOPICS[state.currentQuestion.topic];
+
+      const diff = DIFFICULTY[state.currentQuestion.difficulty];
+      elements.difficultyBadge.className = `badge ${diff.className}`;
+      elements.difficultyBadge.textContent = `${diff.label} · ${diff.points} poin`;
+
+      elements.questionPrompt.innerHTML = state.currentQuestion.prompt;
+      elements.feedbackBox.className = 'feedback';
+      elements.feedbackTitle.textContent = '';
+      elements.feedbackText.innerHTML = '';
+      elements.checkBtn.style.display = '';
+      elements.nextBtn.style.display = 'none';
+      elements.skipBtn.disabled = false;
+
+      renderAnswerArea(state.currentQuestion);
+      updateStats();
+      renderMath(elements.questionCard);
+    }
+
+    function renderAnswerArea(question) {
+      if (question.type === 'choice') {
+        elements.answerArea.innerHTML = question.choices.map((choice, index) => `
+          <button type="button" class="choice" data-choice-index="${index}">
+            <span class="choice-letter">${String.fromCharCode(65 + index)}</span>
+            <span class="choice-text">${choice}</span>
+          </button>
+        `).join('');
+
+        $$('.choice').forEach((button) => {
+          button.addEventListener('click', () => {
+            if (state.answered) return;
+            $$('.choice').forEach((item) => item.classList.remove('selected'));
+            button.classList.add('selected');
+            state.selectedChoice = question.choices[Number(button.dataset.choiceIndex)];
+          });
+        });
+      } else {
+        elements.answerArea.innerHTML = `
+          <div class="input-answer">
+            <input id="textAnswer" type="text" inputmode="decimal" autocomplete="off" placeholder="Ketik jawabanmu di sini" />
+          </div>
+        `;
+        $('#textAnswer').addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' && !state.answered) {
+            event.stopPropagation();
+            checkAnswer();
+          }
+        });
+        setTimeout(() => $('#textAnswer')?.focus(), 80);
+      }
+    }
+
+    function checkAnswer() {
+      if (state.answered) return;
+
+      const question = state.currentQuestion;
+      const userAnswer = question.type === 'choice'
+        ? state.selectedChoice
+        : $('#textAnswer')?.value;
+
+      if (userAnswer === null || userAnswer === undefined || String(userAnswer).trim() === '') {
+        showToast('Masukkan atau pilih jawaban terlebih dahulu.');
+        return;
+      }
+
+      const correct = isAnswerCorrect(question, userAnswer);
+      state.answered = true;
+      elements.skipBtn.disabled = true;
+
+      if (correct) {
+        const basePoints = DIFFICULTY[question.difficulty].points;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        const streakBonus = Math.min(10, Math.max(0, state.streak - 1) * 2);
+        state.score += basePoints + streakBonus;
+        state.correct += 1;
+        state.topicStats[question.topic].correct += 1;
+        showFeedback(true, `Benar! +${basePoints + streakBonus} poin`, question.explanation);
+      } else {
+        state.wrong += 1;
+        state.streak = 0;
+        showFeedback(false, 'Jawaban belum tepat', `${question.explanation}<br><b>Jawaban benar:</b> ${question.answer}`);
+      }
+
+      markAnswers(question, userAnswer, correct);
+      elements.checkBtn.style.display = 'none';
+      elements.nextBtn.style.display = '';
+      elements.nextBtn.textContent = state.currentIndex + 1 >= state.totalQuestions ? 'Lihat Hasil' : 'Soal Berikutnya';
+      updateStats();
+      renderMath(elements.questionCard);
+    }
+
+    function markAnswers(question, userAnswer, correct) {
+      if (question.type === 'choice') {
+        $$('.choice').forEach((button) => {
+          button.disabled = true;
+          const value = question.choices[Number(button.dataset.choiceIndex)];
+          if (String(value) === String(question.answer)) button.classList.add('correct');
+          if (!correct && String(value) === String(userAnswer)) button.classList.add('wrong');
+        });
+      } else {
+        const input = $('#textAnswer');
+        if (input) {
+          input.disabled = true;
+          input.style.borderColor = correct ? 'var(--success)' : 'var(--danger)';
+          input.style.background = correct ? 'var(--success-soft)' : 'var(--danger-soft)';
+        }
+      }
+    }
+
+    function showFeedback(correct, title, explanation) {
+      elements.feedbackBox.className = `feedback visible ${correct ? 'correct' : 'wrong'}`;
+      elements.feedbackTitle.textContent = title;
+      elements.feedbackText.innerHTML = explanation;
+    }
+
+    function nextQuestion() {
+      if (!state.answered) return;
+      state.currentIndex += 1;
+      if (state.currentIndex >= state.totalQuestions) finishQuiz();
+      else loadQuestion();
+    }
+
+    function skipQuestion() {
+      if (state.answered) return;
+      state.skipped += 1;
+      state.wrong += 1;
+      state.streak = 0;
+      state.currentIndex += 1;
+      if (state.currentIndex >= state.totalQuestions) finishQuiz();
+      else loadQuestion();
+    }
+
+    function updateStats() {
+      elements.scoreText.textContent = state.score;
+      elements.streakText.textContent = `${state.streak} 🔥`;
+      elements.correctText.textContent = state.correct;
+      elements.wrongText.textContent = state.wrong;
+
+      const completed = state.currentIndex + (state.answered ? 1 : 0);
+      elements.progressText.textContent = `${Math.min(completed, state.totalQuestions)}/${state.totalQuestions}`;
+      elements.progressFill.style.width = `${(Math.min(completed, state.totalQuestions) / state.totalQuestions) * 100}%`;
+
+      state.selectedTopics.forEach((topic) => {
+        const stat = state.topicStats[topic];
+        const node = $(`#mini-${topic}`);
+        if (node) node.textContent = `${stat.correct}/${stat.asked}`;
+      });
+    }
+
+    function finishQuiz() {
+      const accuracy = state.totalQuestions ? Math.round((state.correct / state.totalQuestions) * 100) : 0;
+      const name = state.playerName ? `, ${escapeHtml(state.playerName)}` : '';
+
+      $('#resultTitle').textContent = accuracy >= 85
+        ? `Luar biasa${name}!`
+        : accuracy >= 65
+          ? `Kerja bagus${name}!`
+          : `Tetap semangat${name}!`;
+
+      $('#resultMessage').textContent = accuracy >= 85
+        ? 'Penguasaan materi matriksmu sangat baik. Coba ulangi dengan kombinasi semua materi.'
+        : accuracy >= 65
+          ? 'Dasarmu sudah cukup kuat. Perhatikan kembali perkalian, determinan, invers, dan urutan operasi.'
+          : 'Ulangi latihan secara bertahap dan pelajari pembahasan pada setiap soal.';
+
+      $('#finalScore').textContent = state.score;
+      $('#finalCorrect').textContent = `${state.correct}/${state.totalQuestions}`;
+      $('#finalAccuracy').textContent = `${accuracy}%`;
+      $('#finalBestStreak').textContent = state.bestStreak;
+      showScreen(elements.resultScreen);
+    }
+
+    function resetToHome() {
+      showScreen(elements.startScreen);
+    }
+
+    function resetAll() {
+      $$('#topicList input').forEach((input) => { input.checked = true; });
+      $('#questionCount').value = 15;
+      $('#playerName').value = '';
+      Object.assign(state, {
+        selectedTopics: [], totalQuestions: 15, currentIndex: 0, currentQuestion: null,
+        selectedChoice: null, answered: false, score: 0, correct: 0, wrong: 0,
+        skipped: 0, streak: 0, bestStreak: 0, topicStats: {}, playerName: ''
+      });
+      showScreen(elements.startScreen);
+      showToast('Pengaturan telah direset.');
+    }
+
+    elements.startBtn.addEventListener('click', () => startQuiz(false));
+    elements.checkBtn.addEventListener('click', checkAnswer);
+    elements.nextBtn.addEventListener('click', nextQuestion);
+    elements.skipBtn.addEventListener('click', skipQuestion);
+    elements.homeBtn.addEventListener('click', resetToHome);
+    elements.resetBtn.addEventListener('click', resetAll);
+    elements.retryBtn.addEventListener('click', resetToHome);
+    elements.sameTopicsBtn.addEventListener('click', () => startQuiz(true));
+
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Enter' &&
+        state.answered &&
+        event.target?.id !== 'textAnswer' &&
+        elements.quizScreen.classList.contains('active')
+      ) {
+        nextQuestion();
+      }
+    });
+  </script>
+</body>
+</html>
